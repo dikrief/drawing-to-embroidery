@@ -49,7 +49,12 @@ select{font:16px Heebo,Arial,sans-serif;min-height:44px;border-radius:10px;borde
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .view{position:relative;background:#e9e6e1;border-radius:18px;overflow:hidden;margin-top:10px;display:grid;place-items:center;min-height:320px}
 .view canvas{display:block;max-width:100%;height:auto;max-height:76vh}
-#busy{position:absolute;inset:auto 12px 12px auto;background:rgba(20,14,12,.82);color:#fff;border-radius:10px;padding:6px 12px;font-size:14px;display:none}
+#busy{position:absolute;inset:0;display:none;place-items:center;align-content:center;gap:12px;background:rgba(250,247,242,.55);backdrop-filter:blur(2px);border-radius:inherit;z-index:2;font:700 16px Heebo,sans-serif;color:#2a1d18}
+#busy.on{display:grid}
+#busy span{background:rgba(20,14,12,.85);color:#fff;border-radius:999px;padding:8px 16px}
+#busy i{width:44px;height:44px;border-radius:50%;border:5px solid rgba(184,18,60,.2);border-top-color:#b8123c;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#busy i{animation-duration:2.4s}}
 .anim{display:none;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .anim input{flex:1 1 200px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0;margin-top:16px;border-top:2px solid var(--ink)}
@@ -128,7 +133,7 @@ footer{padding:18px max(4vw,16px);font-size:13px;color:var(--mut)}
 
   <section>
    <div class="tabs" role="tablist" id="tabs"></div>
-   <div class="view"><canvas id="cv" width="800" height="600" aria-label="הדמיית הריקמה"></canvas><div id="busy">מעבד…</div></div>
+   <div class="view"><canvas id="cv" width="800" height="600" aria-label="הדמיית הריקמה"></canvas><div id="busy" role="status" aria-live="polite"><i></i><span id="busyT">מעבד את הציור…</span></div></div>
    <div class="anim" id="animBar">
     <button class="g" id="play" type="button">עצירה</button>
     <input id="prog" type="range" min="0" max="1000" value="0" aria-label="התקדמות התפירה">
@@ -561,16 +566,24 @@ async function save(name,data){const msg=$('msg');try{if(DL){await DL.save({file
  catch(e){msg.textContent=e&&e.code==='declined'?'ההורדה בוטלה':'ההורדה לא הצליחה כאן. נסי לפתוח את הדף בדפדפן במחשב.'}}
 
 /* ---------- pipeline ---------- */
-function busy(on){$('busy').style.display=on?'block':'none'}
+let busyN=0;function busy(on,txt){busyN=Math.max(0,busyN+(on?1:-1));if(on&&txt)$('busyT').textContent=txt;if(!busyN)$('busyT').textContent='מעבד את הציור…';$('busy').classList.toggle('on',busyN>0)}
+// heavy views: show the indicator first, let the browser paint it, then draw; keep finished views
+let slowTok=0;S.rc=new Map();
+function slow(txt,fn){const tok=++slowTok;busy(true,txt);requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{try{if(tok===slowTok)fn()}catch(e){console.error(e)}busy(false)},0)))}
+function blit(cv,o){cv.width=o.width;cv.height=o.height;cv.getContext('2d').drawImage(o,0,0)}
 let timer=0;
-function run(){busy(true);clearTimeout(timer);timer=setTimeout(()=>{try{compute();draw()}catch(e){console.error(e);$('msg').textContent='משהו השתבש בעיבוד: '+e.message}busy(false)},30)}
-function compute(){if(!S.src)return;const p=P();const ak=JSON.stringify([p.w,p.k,p.sm,p.min,p.white,S.crop]);
+function run(){if(!timer)busy(true,'מעבד את הציור…');clearTimeout(timer);timer=setTimeout(()=>{timer=0;try{compute();draw()}catch(e){console.error(e);$('msg').textContent='משהו השתבש בעיבוד: '+e.message}busy(false)},30)}
+function compute(){if(!S.src)return;const p=P();const ak=JSON.stringify([p.w,p.k,p.sm,p.min,p.white,S.crop,S.gen]);
  if(ak!==S.anKey){S.an=analyze(p);S.anKey=ak;S.ovr={};S.off={};S.dgKey=''}
  S.ovrKey=JSON.stringify([S.ovr,S.off]);const dk=ak+JSON.stringify([p.dens,p.ang,p.under])+S.ovrKey;
  if(dk!==S.dgKey){S.dg=digitize(S.an,p);S.dgKey=dk;S.dv=fromDST(makeDST(S.dg),S.dg)}
  stats();threads();qa()}
 function draw(){if(!S.dg)return;const p=P(),cv=$('cv'),D=S.dv;stopSew();$('animBar').style.display=S.view==='sew'?'flex':'none';$('cmpBar').style.display=S.view==='cmp'?'flex':'none';
- if(S.view==='close')renderClose(cv,D,p);else if(S.view==='wear')renderWear(cv,D,p);else if(S.view==='flat')renderFlat(cv,S.an,D,p);else if(S.view==='orig')renderOrig(cv);else if(S.view==='cmp')renderCmp(cv,D,p);else startSew(D,p)}
+ if(S.view==='close'||S.view==='wear'){const v=S.view,key=v+S.dgKey+S.ovrKey+JSON.stringify([p,S.fc]),hit=S.rc.get(key);slowTok++;
+  if(hit){blit(cv,hit);return}
+  slow(v==='close'?'מכין את הריקמה מקרוב…':'מלביש את הריקמה על הבגד…',()=>{const o=document.createElement('canvas');(v==='close'?renderClose:renderWear)(o,D,p);
+   S.rc.set(key,o);if(S.rc.size>8)S.rc.delete(S.rc.keys().next().value);if(S.view===v)blit(cv,o)});return}
+ slowTok++;if(S.view==='flat')renderFlat(cv,S.an,D,p);else if(S.view==='orig')renderOrig(cv);else if(S.view==='cmp'){if(S.emb&&S.embKey===S.dgKey+'|'+S.ovrKey)renderCmp(cv,D,p);else slow('מכין את ההשוואה…',()=>{if(S.view==='cmp')renderCmp(cv,D,p)})}else startSew(D,p)}
 function renderCmp(cv,dg,p){renderClose(cv,dg,p);const x=cv.getContext('2d'),W=cv.width,H=cv.height,E=getEmb(dg),f=+$('cmpPos').value/100,o=document.createElement('canvas');o.width=W;o.height=H;const ox=o.getContext('2d');
  if(S.real){const s=Math.max(W/S.real.width,H/S.real.height);ox.drawImage(S.real,(W-S.real.width*s)/2,(H-S.real.height*s)/2,S.real.width*s,S.real.height*s)}
  else{ox.fillStyle='#f7f5f0';ox.fillRect(0,0,W,H);const b=S.box||[0,0,1,1],s=S.src;ox.drawImage(s,b[0]*s.width,b[1]*s.height,(b[2]-b[0])*s.width,(b[3]-b[1])*s.height,E.m*E.k,E.m*E.k,dg.Wmm*E.k,dg.Hmm*E.k)}
@@ -626,7 +639,7 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 $('threads').addEventListener('change',e=>{const l=+e.target.dataset.l;if(!l)return;if(e.target.tagName==='SELECT')S.ovr[l]=+e.target.value;else{if(e.target.checked)delete S.off[l];else S.off[l]=1}run()});
 $('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{setSrc(im);URL.revokeObjectURL(u)};im.onerror=()=>{$('msg').textContent='לא הצלחתי לקרוא את התמונה. נסי JPG או PNG.'};im.src=u;e.target.value=''});
 $('demo').addEventListener('click',()=>setSrc(sample()));
-function setSrc(im){const sc=Math.min(1,1100/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.src=c;S.crop=null;S.anKey='';S.hl=-1;
+function setSrc(im){const sc=Math.min(1,1100/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.src=c;S.gen=(S.gen|0)+1;S.crop=null;S.anKey='';S.hl=-1;S.emb=null;S.rc.clear();
  if(S.view==='orig'){S.view='close';[...$('tabs').children].forEach(x=>x.setAttribute('aria-selected',x.id==='t-close'))}run()}
 const cvPos=e=>{const r=$('cv').getBoundingClientRect();return[Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]};
 $('cv').addEventListener('pointerdown',e=>{if(S.view==='orig'){const[a,b]=cvPos(e);S.d0=[a,b];S.drag={x0:a,y0:b,x1:a,y1:b};$('cv').setPointerCapture(e.pointerId)}
@@ -638,15 +651,16 @@ $('cmpPos').addEventListener('input',()=>{if(S.view==='cmp')draw()});
 $('real').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{S.real=im;$('realX').hidden=false;draw()};im.src=u;e.target.value=''});
 $('realX').addEventListener('click',()=>{S.real=null;$('realX').hidden=true;draw()});
 $('prog').addEventListener('input',e=>S.anim&&S.anim.seek(e.target.value/1000));
-$('png').addEventListener('click',async()=>{if(!S.dg)return;const c=document.createElement('canvas');renderClose(c,S.dg,P());await save('embroidery-preview.png',await new Promise(r=>c.toBlob(r,'image/png')))});
+const paint=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,0))));
+$('png').addEventListener('click',async()=>{if(!S.dg)return;busy(true,'מכין תמונה להורדה…');await paint();try{const c=document.createElement('canvas');renderClose(c,S.dv,P());const bl=await new Promise(r=>c.toBlob(r,'image/png'));busy(false);await save('embroidery-preview.png',bl)}catch(e){busy(false);throw e}});
 $('svg').addEventListener('click',()=>{if(S.dg)save('stitches.svg',makeSVG(S.dg))});
-$('zip').addEventListener('click',async()=>{if(!S.dg)return;const p=P(),dg=S.dg,te=new TextEncoder();$('msg').textContent='מכין ערכה…';
+$('zip').addEventListener('click',async()=>{if(!S.dg)return;const p=P(),dg=S.dg,te=new TextEncoder();$('msg').textContent='מכין ערכה…';busy(true,'מכין את הערכה למפעל…');await paint();try{
  const a=document.createElement('canvas'),b=document.createElement('canvas');renderClose(a,dg,p);renderWear(b,dg,p);
  const pa=await toBytes(a),pb=await toBytes(b);const s=document.createElement('canvas'),sc=Math.min(1,900/a.width);s.width=a.width*sc;s.height=a.height*sc;s.getContext('2d').drawImage(a,0,0,s.width,s.height);
  const t=document.createElement('canvas');t.width=b.width*0.7;t.height=b.height*0.7;t.getContext('2d').drawImage(b,0,0,t.width,t.height);
  const readme=`ערכת רקמה\r\n\r\ndesign.dst  - קובץ למכונה (Tajima DST), יחידות 0.1 מ״מ, מרכז העיצוב בנקודה 0,0\r\ndesign.exp  - אותו עיצוב בפורמט Melco EXP\r\nproduction-sheet.html - סדר צבעים, גווני חוט, מידות ומספר תפרים\r\npreview.png / mockup.png - הדמיות\r\nstitches.svg - וקטור של כל התפרים במילימטרים\r\n\r\nמידה: ${dg.Wmm.toFixed(1)} x ${dg.Hmm.toFixed(1)} mm | תפרים: ${dg.ns} | צבעים: ${dg.cols.length}\r\nסדר צבעים:\r\n${dg.cols.map((c,i)=>`${i+1}. ${TH[c.t][1]} ${TH[c.t][0]}`).join('\r\n')}\r\n`;
  const files=[{name:'design.dst',data:makeDST(dg)},{name:'design.exp',data:makeEXP(dg)},{name:'production-sheet.html',data:te.encode(sheet(dg,p,s.toDataURL('image/jpeg',0.85),t.toDataURL('image/jpeg',0.85)))},{name:'preview.png',data:pa},{name:'mockup.png',data:pb},{name:'stitches.svg',data:te.encode(makeSVG(dg))},{name:'README.txt',data:te.encode('﻿'+readme)}];
- await save('embroidery-kit.zip',zip(files))});
+ const z=zip(files);busy(false);await save('embroidery-kit.zip',z)}catch(e){busy(false);throw e}});
 labels();setSrc(sample());
 }
 </script>
