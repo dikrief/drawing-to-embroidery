@@ -12,6 +12,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#16100f);--ink:light-dark(#1c1412,#f6eeea);--mut:light-dark(#6d5f5a,#b9aaa4);--pan:light-dark(#faf5f2,#211816);--line:light-dark(#eadfda,#3a2c29);--red:#b8123c;--red2:light-dark(#b8123c,#8f0c2d);--yel:#ffc928;--blue:light-dark(#24467a,#9cc0f2)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,Arial,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Rubik,Heebo,Arial,sans-serif;line-height:1.05;margin:0}
@@ -64,6 +65,11 @@ h3{font-size:20px;margin:22px 0 8px}
 .tr small{color:var(--mut);font-size:13px;display:block}
 .tr .chk{font-size:14px}
 .tr.off{opacity:.5}
+.qa{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:8px}
+.q{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;align-items:start}
+.q b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 16px Rubik,sans-serif}
+.q.ok b{background:#1f8a4c}.q.wa b{background:#d98200}
+.q strong{display:block;font-weight:700}.q small{display:block;color:var(--mut);font-size:14px;line-height:1.45}
 .exp{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
 #msg{font-size:14px;color:var(--mut)}
 .how{background:var(--pan);border-top:1px solid var(--line)}
@@ -128,7 +134,14 @@ footer{padding:18px max(4vw,16px);font-size:13px;color:var(--mut)}
     <input id="prog" type="range" min="0" max="1000" value="0" aria-label="התקדמות התפירה">
     <span id="progT" class="hint"></span>
    </div>
+   <div class="anim" id="cmpBar">
+    <input id="cmpPos" type="range" min="0" max="100" value="50" aria-label="מיקום קו ההשוואה">
+    <label class="btn g" for="real">העלאת צילום של הרקמה האמיתית<input id="real" type="file" accept="image/*" hidden></label>
+    <button class="g" id="realX" type="button" hidden>חזרה לציור</button>
+   </div>
    <div class="stats" id="stats"></div>
+   <h3 id="qaH">בדיקת איכות אוטומטית</h3>
+   <div class="qa" id="qa"></div>
    <h3>צבעי החוט לפי סדר התפירה</h3>
    <p class="hint">אפשר להחליף חוט או לבטל צבע. לחיצה על אזור בלשונית ״פירוק צבעים״ מסמנת את הצבע שלו.</p>
    <div class="threads" id="threads"></div>
@@ -154,9 +167,15 @@ footer{padding:18px max(4vw,16px);font-size:13px;color:var(--mut)}
    </ol>
   </div>
   <div class="acc">
-   <h2>כמה ההדמיה קרובה לתוצאה</h2>
-   <p>ההדמיה מצוירת מאותם תפרים בדיוק שנמצאים בקובץ: כל נקודת מחט, כיוון, צפיפות וסדר צבעים. לכן הצורה, הגודל, הכיסוי וכיווני הברק של החוט נראים כמו שהמכונה תתפור.</p>
-   <p>מה עוד יכול להשתנות: <strong>גוון החוט</strong> לפי המותג שיש במפעל (מדיירה, איזקורד וכו׳), <strong>משיכת הבד</strong> בבדים נמתחים כמו טריקו, ותיקונים שהמדגיטייזר במפעל עושה. כדאי לבקש מהמפעל תמונה של רקמת ניסיון אחת לפני הזמנה גדולה.</p>
+   <h2>איך יודעים שההדמיה אמיתית</h2>
+   <ol class="steps">
+    <li><span><b>ההדמיה מצוירת מתוך הקובץ שהמפעל מקבל.</b> אחרי שהקובץ נוצר, האתר קורא אותו מחדש כמו מכונת רקמה, ומצייר כל נקודת מחט מתוכו. הבדיקה האוטומטית למעלה מראה כמה תפרים נקראו ומה הסטייה.</span></li>
+    <li><span><b>אותם סוגי תפרים כמו בתוכנות המקצועיות.</b> מילוי טאטאמי עם תפר בסיס, עמודות סאטן לקווים, תפר ריצה משולש לקווים דקים מאוד, תפרי נעילה וחיתוכי חוט. הצפיפות ואורך התפר בטווח המקובל (Wilcom מביאה כדוגמה 0.38 מ״מ בין שורות ו־4 מ״מ אורך תפר).</span></li>
+    <li><span><b>בדקי בעצמך בתוכנה אחרת.</b> אפשר לפתוח את design.dst בצופה חינמי שלא קשור לאתר, למשל התוסף <a href="https://chromewebstore.google.com/detail/embroidery-viewer-and-con/dhecljdbpaninichncjocoljjihkfacj" target="_blank" rel="noopener">Embroidery Viewer לכרום</a>, או בתוכנה של המפעל. הצורה, הגודל ומספר התפרים צריכים להיות זהים. אנחנו בדקנו את קובץ הדוגמה בספריית הקוד הפתוח pyembroidery (זו שבתוך Ink/Stitch), והוא נקרא עם אותו מספר תפרים ואותן החלפות צבע, באותו גודל.</span></li>
+    <li><span><b>השוואה לרקמה אמיתית.</b> כשהמפעל שולח תמונה של רקמת ניסיון, מעלים אותה בלשונית ״השוואה״ ומזיזים את הפס כדי לראות את שתיהן זו לצד זו.</span></li>
+   </ol>
+   <p><strong>מה ההדמיה לא יכולה לדעת:</strong> גוון החוט המדויק לפי המותג שיש במפעל (מדיירה, איזקורד וכו׳), כמה הבד נמשך בתפירה (בעיקר בטריקו נמתח), ותיקונים שהמפעל עושה בקובץ. לכן ההדמיה מראה בנאמנות את הצורה, הגודל, הכיסוי וכיווני החוט, אבל היא לא תחליף לרקמת ניסיון אחת לפני הזמנה גדולה: כדאי לבקש מהמפעל תמונה שלה לפני שמאשרים.</p>
+   <p><a href="https://wilcom.com/resources/blog/mastering-basic-stitch-types-satin-stitch-and-tatami-stitch" target="_blank" rel="noopener">מקור לערכי הצפיפות: Wilcom</a></p>
    <p>טיפ לצילום: לצלם מלמעלה באור יום, שרק הדף יהיה בתמונה. אם רואים את השולחן, אפשר לסמן חיתוך בלשונית ״הציור המקורי״.</p>
   </div>
  </div>
@@ -184,7 +203,7 @@ const FC=[['#f4f4f1','לבן'],['#1c1c1f','שחור'],['#b8babd','אפור מל�
 
 /* ---------- state ---------- */
 const S={src:null,crop:null,an:null,anKey:'',dg:null,dgKey:'',ovr:{},off:{},fc:'#f4f4f1',view:'close',emb:null,embKey:'',anim:null,hl:-1};
-const VIEWS=[['close','ריקמה מקרוב'],['wear','על הבגד'],['sew','הדמיית תפירה'],['flat','פירוק צבעים'],['orig','הציור המקורי']];
+const VIEWS=[['close','ריקמה מקרוב'],['wear','על הבגד'],['cmp','השוואה'],['sew','הדמיית תפירה'],['flat','פירוק צבעים'],['orig','הציור המקורי']];
 $('tabs').innerHTML=VIEWS.map(([v,t])=>`<button role="tab" id="t-${v}" type="button" aria-selected="${v===S.view}">${t}</button>`).join('');
 $('fcs').innerHTML=FC.map(([h,n])=>`<button type="button" title="${n}" aria-label="${n}" data-c="${h}" style="background:${h}" aria-pressed="${h===S.fc}"></button>`).join('');
 
@@ -266,7 +285,7 @@ function analyze(p){
  const m=4;bx0=Math.max(cx0,bx0-m);by0=Math.max(cy0,by0-m);bx1=Math.min(cx1-1,bx1+m);by1=Math.min(cy1-1,by1+m);
  S.box=[bx0/SW,by0/SH,(bx1+1)/SW,(by1+1)/SH];
  const tmp=document.createElement('canvas');tmp.width=SW;tmp.height=SH;tmp.getContext('2d').putImageData(new ImageData(cor,SW,SH),0,0);
- const bw=bx1-bx0+1,bh=by1-by0+1,sc=600/Math.max(bw,bh);const W=Math.max(8,Math.round(bw*sc)),H=Math.max(8,Math.round(bh*sc));
+ const bw=bx1-bx0+1,bh=by1-by0+1,sc=800/Math.max(bw,bh);const W=Math.max(8,Math.round(bw*sc)),H=Math.max(8,Math.round(bh*sc));
  const wc=document.createElement('canvas');wc.width=W;wc.height=H;const wx=wc.getContext('2d');wx.imageSmoothingQuality='high';wx.drawImage(tmp,bx0,by0,bw,bh,0,0,W,H);
  let px=wx.getImageData(0,0,W,H).data;const n=W*H;
  if(p.sm>=3){const b=new Uint8ClampedArray(px.length);const r=1;for(let y=0;y<H;y++)for(let x=0;x<W;x++){let s0=0,s1=0,s2=0,c=0;for(let yy=Math.max(0,y-r);yy<=Math.min(H-1,y+r);yy++)for(let xx=Math.max(0,x-r);xx<=Math.min(W-1,x+r);xx++){const j=(yy*W+xx)*4;s0+=px[j];s1+=px[j+1];s2+=px[j+2];c++}const i=(y*W+x)*4;b[i]=s0/c;b[i+1]=s1/c;b[i+2]=s2/c;b[i+3]=255}px=b}
@@ -277,15 +296,22 @@ function analyze(p){
  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(!fg[i])continue;let ok=true;for(const j of[i-1,i+1,i-W,i+W]){const d=(LB[i*3]-LB[j*3])**2+(LB[i*3+1]-LB[j*3+1])**2+(LB[i*3+2]-LB[j*3+2])**2;if(d>144){ok=false;break}}if(ok)samp.push(i)}
  let pts=samp.length>40?samp:Array.from({length:n},(_,i)=>i).filter(i=>fg[i]);
  if(pts.length>30000){const s=[];for(let k=0;k<30000;k++)s.push(pts[Math.floor(R()*pts.length)]);pts=s}
- const K=Math.min(p.k,Math.max(1,pts.length));const C=[];
+ const K=Math.min(Math.min(18,p.k+6),Math.max(1,pts.length));const C=[];let CN=[];
  if(pts.length){C.push(Array.from(LB.subarray(pts[0]*3,pts[0]*3+3)));
   const dd=new Float64Array(pts.length).fill(1e18);
   while(C.length<K){const c=C[C.length-1];let tot=0;pts.forEach((i,k)=>{const d=(LB[i*3]-c[0])**2+(LB[i*3+1]-c[1])**2+(LB[i*3+2]-c[2])**2;if(d<dd[k])dd[k]=d;tot+=dd[k]});
    let t=R()*tot,k=0;while(k<pts.length-1&&(t-=dd[k])>0)k++;C.push(Array.from(LB.subarray(pts[k]*3,pts[k]*3+3)))}
   for(let it=0;it<14;it++){const acc=C.map(()=>[0,0,0,0]);for(const i of pts){let b=0,bd=1e18;C.forEach((c,j)=>{const d=(LB[i*3]-c[0])**2+(LB[i*3+1]-c[1])**2+(LB[i*3+2]-c[2])**2;if(d<bd){bd=d;b=j}});const a=acc[b];a[0]+=LB[i*3];a[1]+=LB[i*3+1];a[2]+=LB[i*3+2];a[3]++}
-   acc.forEach((a,j)=>{if(a[3])C[j]=[a[0]/a[3],a[1]/a[3],a[2]/a[3]]})}}
- // centroids -> threads (merge equal threads)
- const thr=[],map=C.map(c=>{const t=nearestThread(c);let k=thr.indexOf(t);if(k<0){thr.push(t);k=thr.length-1}return k+1});
+   acc.forEach((a,j)=>{if(a[3])C[j]=[a[0]/a[3],a[1]/a[3],a[2]/a[3]]});CN=acc.map(a=>a[3])}}
+ // centroids -> threads (merge equal threads), then reduce to the chosen number of colours:
+ // drop the colour that matters least (few pixels AND close to another colour) first
+ let thr=[],tcn=[];const cmap=C.map((c,j)=>{const t=nearestThread(c);let k=thr.indexOf(t);if(k<0){thr.push(t);tcn.push(0);k=thr.length-1}tcn[k]+=CN[j]||0;return k});
+ const lk=thr.map((t,i)=>i);
+ const dT=(a,b)=>{const x=THL[a],y=THL[b];return(x[0]-y[0])**2+(x[1]-y[1])**2+(x[2]-y[2])**2};
+ let alive=thr.map((t,i)=>i).filter(i=>tcn[i]>0);
+ while(alive.length>p.k){let worst=-1,ws=1e18,into=-1;for(const i of alive){let nb=-1,nd=1e18;for(const j of alive)if(j!==i){const d=dT(thr[i],thr[j]);if(d<nd){nd=d;nb=j}}const s=tcn[i]*Math.sqrt(nd);if(s<ws){ws=s;worst=i;into=nb}}
+  tcn[into]+=tcn[worst];alive=alive.filter(i=>i!==worst);for(let i=0;i<lk.length;i++)if(lk[i]===worst)lk[i]=into}
+ const keep=alive,map=cmap.map(k=>{let r=k;while(lk[r]!==r)r=lk[r];return keep.indexOf(r)+1});thr=keep.map(i=>thr[i]);
  const nL=thr.length+1,labA=new Uint8Array(n);
  for(let i=0;i<n;i++){const l0=LB[i*3],l1=LB[i*3+1],l2=LB[i*3+2];let b=0,bd=(l0-PAPER[0])**2+l1*l1+l2*l2;if(!fg[i]&&bd<400){labA[i]=0;continue}
   if(!fg[i])bd=1e18;else bd*=1.4;C.forEach((c,j)=>{const d=(l0-c[0])**2+(l1-c[1])**2+(l2-c[2])**2;if(d<bd){bd=d;b=map[j]}});labA[i]=b}
@@ -331,10 +357,12 @@ function skelPaths(id,ci,c,W,H,dt,ppm){
 function resample(P,step){const cum=[0];for(let i=1;i<P.length;i++)cum.push(cum[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const tot=cum[cum.length-1];
  const at=s=>{let i=1;while(i<cum.length-1&&cum[i]<s)i++;const a=P[i-1],b=P[i],l=cum[i]-cum[i-1]||1,t=Math.max(0,Math.min(1,(s-cum[i-1])/l));return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,(b[0]-a[0])/l,(b[1]-a[1])/l]};
  return{tot,at,n:Math.max(1,Math.ceil(tot/step))}}
-function satinPts(P,sp,under){const R=resample(P,sp),out=[];let hw=0;P.forEach(p=>hw+=p[2]);hw/=P.length;
- const ul=under&&hw*2>1.3;
- if(ul){const u=resample(P,2);for(let k=0;k<=u.n;k++){const q=u.at(u.tot*k/u.n);out.push([q[0],q[1]])}}
- for(let k=0;k<=R.n;k++){const s=R.tot*(ul?1-k/R.n:k/R.n),q=R.at(s);const sd=k%2?1:-1,r=Math.min(q[2]+0.12,4);out.push([q[0]-q[4]*r*sd,q[1]+q[3]*r*sd])}
+function satinPts(P0,sp,under){const P=P0.map(q=>[q[0],q[1],Math.max(0.5,q[2])]),R=resample(P,sp),out=[];let hw=0;P.forEach(p=>hw+=p[2]);hw/=P.length;
+ // underlay like commercial digitizers: edge run for wide columns, centre run for medium, none for very narrow
+ const edge=under&&hw*2>2.4,ctr=under&&!edge&&hw*2>1.3;
+ if(edge){const u=resample(P,2);for(const sd of[1,-1])for(let k=0;k<=u.n;k++){const q=u.at(u.tot*(sd>0?k:u.n-k)/u.n),r=Math.max(0.2,q[2]-0.4)*sd;out.push([q[0]-q[4]*r,q[1]+q[3]*r])}}
+ if(ctr){const u=resample(P,2);for(let k=0;k<=u.n;k++){const q=u.at(u.tot*k/u.n);out.push([q[0],q[1]])}}
+ for(let k=0;k<=R.n;k++){const s=R.tot*(ctr?1-k/R.n:k/R.n),q=R.at(s);const sd=k%2?1:-1,r=Math.min(q[2]+0.2,4);out.push([q[0]-q[4]*r*sd,q[1]+q[3]*r*sd])}
  return out}
 function runPts(P){const R=resample(P,2),q=[];for(let k=0;k<=R.n;k++){const a=R.at(R.tot*k/R.n);q.push([a[0],a[1]])}const out=[q[0]];for(let k=1;k<q.length;k++)out.push(q[k],q[k-1],q[k]);return out}
 function fillRows(inside,bb,ang,sp,ext,h){const ux=Math.cos(ang),uy=Math.sin(ang),vx=-uy,vy=ux;let smin=1e9,smax=-1e9,tmin=1e9,tmax=-1e9;
@@ -352,31 +380,46 @@ function orderChains(F,L,cur,runs){const left=F.chains.slice();while(left.length
 
 function digitize(an,p){
  const{W,H,lab}=an,ppm=W/p.w,n=W*H,{id,list}=comps(lab,W,H),dts={};
- const groups=an.threads.map(()=>({blocks:[],fill:0,line:0}));
+ const groups=an.threads.map(()=>({blocks:[],fill:0,line:0})),info=[];let widened=0;
+ function thr(l){return S.ovr[l]??an.threads[l-1]}
+ // pass 1: decide the stitch type of every region (fill / satin / run)
  list.forEach((c,ci)=>{if(!c.l||S.off[c.l])return;
   let dt=dts[c.l];if(!dt){const m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=lab[i]===c.l?1:0;dt=dts[c.l]=dist(m,W,H)}
   let maxD=0,thick=0;const tp=3.6*ppm+0.5;for(let y=c.y0;y<=c.y1;y++)for(let x=c.x0;x<=c.x1;x++){const i=y*W+x;if(id[i]!==ci)continue;if(dt[i]>maxD)maxD=dt[i];if(dt[i]>tp)thick++}
   const wmm=(2*maxD-1)/ppm,amm=c.area/ppm/ppm,elong=amm/Math.max(0.5,wmm*wmm);
-  let type=thick/c.area>0.03||wmm>7||elong<(wmm>3?4.5:2.5)?'fill':wmm<0.9?'run':'satin';const g=groups[c.l-1];
-  if(type!=='fill'){const paths=skelPaths(id,ci,c,W,H,dt,ppm);if(!paths.length||(paths.length===1&&paths[0].length<3))type='fill';else{g.line+=c.area;
-   for(const P of paths){const Q=P.slice().reverse(),mk=type==='run'?runPts:pp=>satinPts(pp,0.2,p.under);
-    g.blocks.push({ent:[P[0],Q[0]],make(cur){const r=(P[0][0]-cur[0])**2+(P[0][1]-cur[1])**2>(Q[0][0]-cur[0])**2+(Q[0][1]-cur[1])**2;return[mk(r?Q:P)]}})}}}
-  if(type==='fill'){g.fill+=c.area;const inside=(x,y)=>{const X=Math.floor(x*ppm),Y=Math.floor(y*ppm);return X>=0&&Y>=0&&X<W&&Y<H&&id[Y*W+X]===ci};
-   const bb=[c.x0/ppm,c.y0/ppm,(c.x1+1)/ppm,(c.y1+1)/ppm],a=(p.ang+(c.l%2?0:90))*Math.PI/180,h=0.5/ppm;
-   const Ft=fillRows(inside,bb,a,p.dens,0.2,h),Fu=p.under?fillRows(inside,bb,a+Math.PI/2,2,-0.45,h):null;
-   const ent=[];for(const ch of Ft.chains.slice(0,6)){const[r,i]=ch[0],R=Ft.rows[r];ent.push([R.iv[i][0]*Ft.ux+R.t*Ft.vx,R.iv[i][0]*Ft.uy+R.t*Ft.vy])}
-   if(ent.length)g.blocks.push({ent,make(cur){const runs=[];if(Fu)cur=orderChains(Fu,3,cur,runs);orderChains(Ft,3.5,cur,runs);return runs}})}});
+  let type=thick/c.area>0.03||wmm>7||elong<(wmm>3?4.5:2.5)?'fill':wmm<0.55?'run':'satin';let paths=null;
+  if(type!=='fill'){paths=skelPaths(id,ci,c,W,H,dt,ppm);if(!paths.length||(paths.length===1&&paths[0].length<3))type='fill'}
+  if(type==='satin'&&wmm<1)widened++;
+  info[ci]={type,paths};groups[c.l-1][type==='fill'?'fill':'line']+=c.area});
  // colour order: fills before lines, light before dark
- const order=groups.map((g,j)=>j).filter(j=>groups[j].blocks.length).sort((a,b)=>{const la=groups[a].line>groups[a].fill?1:0,lb=groups[b].line>groups[b].fill?1:0;if(la!==lb)return la-lb;return THL[thr(b+1)][0]-THL[thr(a+1)][0]});
- function thr(l){return S.ovr[l]??an.threads[l-1]}
+ const order=groups.map((g,j)=>j).filter(j=>groups[j].fill+groups[j].line>0).sort((a,b)=>{const la=groups[a].line>groups[a].fill?1:0,lb=groups[b].line>groups[b].fill?1:0;if(la!==lb)return la-lb;return THL[thr(b+1)][0]-THL[thr(a+1)][0]});
+ const rank=new Int32Array(an.threads.length+1).fill(-1);order.forEach((j,oi)=>rank[j+1]=oi);
+ const isLine=l=>l>0&&rank[l]>=0&&groups[l-1].line>groups[l-1].fill;
+ // pass 2: stitches
+ list.forEach((c,ci)=>{const inf=info[ci];if(!inf)return;const g=groups[c.l-1],type=inf.type;
+  if(type!=='fill'){for(const P of inf.paths){const Q=P.slice().reverse(),mk=type==='run'?runPts:pp=>satinPts(pp,0.2,p.under);
+    g.blocks.push({ent:[P[0],Q[0]],make(cur){const r=(P[0][0]-cur[0])**2+(P[0][1]-cur[1])**2>(Q[0][0]-cur[0])**2+(Q[0][1]-cur[1])**2;return[mk(r?Q:P)]}})}return}
+  // fill mask: the region itself, grown ~0.45 mm under outline colours that are sewn later (no gaps between fill and outline)
+  const r=Math.max(1,Math.round(0.45*ppm)),bx0=Math.max(0,c.x0-r),by0=Math.max(0,c.y0-r),bx1=Math.min(W-1,c.x1+r),by1=Math.min(H-1,c.y1+r),mw=bx1-bx0+1,mh=by1-by0+1,M=new Uint8Array(mw*mh);
+  for(let y=by0;y<=by1;y++)for(let x=bx0;x<=bx1;x++)if(id[y*W+x]===ci)M[(y-by0)*mw+x-bx0]=1;
+  for(let it=0;it<r;it++){const add=[];for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){const k=y*mw+x;if(M[k])continue;const L=lab[(y+by0)*W+x+bx0];if(!isLine(L)||rank[L]<rank[c.l])continue;
+    if((x>0&&M[k-1])||(x<mw-1&&M[k+1])||(y>0&&M[k-mw])||(y<mh-1&&M[k+mw]))add.push(k)}for(const k of add)M[k]=1}
+  const mv=(X,Y)=>X>=0&&Y>=0&&X<mw&&Y<mh?M[Y*mw+X]:0;
+  const inside=(x,y)=>{const fx=x*ppm-0.5-bx0,fy=y*ppm-0.5-by0,X=Math.floor(fx),Y=Math.floor(fy),tx=fx-X,ty=fy-Y;
+   return mv(X,Y)*(1-tx)*(1-ty)+mv(X+1,Y)*tx*(1-ty)+mv(X,Y+1)*(1-tx)*ty+mv(X+1,Y+1)*tx*ty>=0.5};
+  const bb=[bx0/ppm,by0/ppm,(bx1+1)/ppm,(by1+1)/ppm],a=(p.ang+(c.l%2?0:90))*Math.PI/180,h=0.35/ppm;
+  const Ft=fillRows(inside,bb,a,p.dens,0.2,h),Fu=p.under?fillRows(inside,bb,a+Math.PI/2,2,-0.45,h):null;
+  const ent=[];for(const ch of Ft.chains.slice(0,6)){const[rr,i]=ch[0],R=Ft.rows[rr];ent.push([R.iv[i][0]*Ft.ux+R.t*Ft.vx,R.iv[i][0]*Ft.uy+R.t*Ft.vy])}
+  if(ent.length)g.blocks.push({ent,make(cur){const runs=[];if(Fu)cur=orderChains(Fu,3,cur,runs);orderChains(Ft,3.5,cur,runs);return runs}})});
  const cmds=[];let cur=[W/ppm/2,H/ppm/2],ci=-1,last2=null;const cols=[];
  const st=(x,y)=>{cmds.push({t:0,x,y,c:ci});last2=[cur,[x,y]];cur=[x,y]};
- const line=(x,y)=>{const d=Math.hypot(x-cur[0],y-cur[1]),k=Math.ceil(d/7);const a=cur.slice();for(let i=1;i<=k;i++)st(a[0]+(x-a[0])*i/k,a[1]+(y-a[1])*i/k);if(!k)st(x,y)};
- const tieOff=()=>{if(!last2)return;const[a,b]=last2,dx=a[0]-b[0],dy=a[1]-b[1],l=Math.hypot(dx,dy);if(l<0.1)return;const e=Math.min(0.45,l*0.5);const z=b.slice();st(z[0]+dx/l*e,z[1]+dy/l*e);st(z[0],z[1])};
+ let small=0;
+ const line=(x,y)=>{const d=Math.hypot(x-cur[0],y-cur[1]),k=Math.ceil(d/7);if(Math.hypot(Math.round(x*10)-Math.round(cur[0]*10),Math.round(y*10)-Math.round(cur[1]*10))<3){small++;return}const a=cur.slice();for(let i=1;i<=k;i++)st(a[0]+(x-a[0])*i/k,a[1]+(y-a[1])*i/k);if(!k)st(x,y)};
+ const tieOff=()=>{if(!last2)return;const[a,b]=last2,dx=a[0]-b[0],dy=a[1]-b[1],l=Math.hypot(dx,dy);if(l<0.1)return;const e=0.5;const z=b.slice();st(z[0]+dx/l*e,z[1]+dy/l*e);st(z[0],z[1])};
  const trim=()=>{tieOff();cmds.push({t:2,x:cur[0],y:cur[1],c:ci})};
  const goTo=(pt,nx)=>{const d=Math.hypot(pt[0]-cur[0],pt[1]-cur[1]);if(d<0.05)return false;if(d<=1.6){line(pt[0],pt[1]);return false}
   if(d>3)trim();cmds.push({t:1,x:pt[0],y:pt[1],c:ci});cur=pt.slice();last2=null;
-  if(nx){const dx=nx[0]-pt[0],dy=nx[1]-pt[1],l=Math.hypot(dx,dy);if(l>0.1){const e=Math.min(0.45,l*0.5);st(pt[0]+dx/l*e,pt[1]+dy/l*e);st(pt[0],pt[1])}}return true};
+  if(nx){const dx=nx[0]-pt[0],dy=nx[1]-pt[1],l=Math.hypot(dx,dy);if(l>0.1){const e=0.5;st(pt[0]+dx/l*e,pt[1]+dy/l*e);st(pt[0],pt[1])}}return true};
  order.forEach((j,oi)=>{if(oi>0){trim();cmds.push({t:3,x:cur[0],y:cur[1],c:ci})}ci=oi;cols.push({l:j+1,t:thr(j+1),n:0});
   const left=groups[j].blocks.slice();while(left.length){let b=0,bd=1e18;left.forEach((bl,k)=>{for(const e of bl.ent){const d=(e[0]-cur[0])**2+(e[1]-cur[1])**2;if(d<bd){bd=d;b=k}}});
    const runs=left.splice(b,1)[0].make(cur);for(const r of runs){goTo(r[0],r[1]);for(let k=1;k<r.length;k++)line(r[k][0],r[k][1])}}});
@@ -384,7 +427,7 @@ function digitize(an,p){
  let ns=0,nj=0,nt=0,len=0,px=null;const per=cols.map(()=>0);
  for(const c of cmds){if(c.t===0){ns++;per[c.c]++;if(px)len+=Math.hypot(c.x-px[0],c.y-px[1])}else if(c.t===1)nj++;else if(c.t===2)nt++;px=[c.x,c.y]}
  cols.forEach((c,i)=>c.n=per[i]);
- return{cmds,cols,Wmm:W/ppm,Hmm:H/ppm,ns,nj,nt,len}}
+ return{cmds,cols,Wmm:W/ppm,Hmm:H/ppm,ns,nj,nt,len,small,widened,dens:p.dens,under:p.under}}
 
 /* ---------- 4. realistic rendering ---------- */
 const LA=-Math.PI/4;
@@ -476,6 +519,15 @@ function makeDST(dg){const U=toUnits(dg),rec=[];let px=0,py=0,mnx=0,mxx=0,mny=0,
  const pad=(v,w)=>String(v).padStart(w,' '),sg=v=>(v<0?'-':'+')+pad(Math.abs(v),5);
  const hd=`LA:${'design'.padEnd(16,' ')}\rST:${pad(rec.length,7)}\rCO:${pad(cc,3)}\r+X:${pad(Math.abs(mxx),5)}\r-X:${pad(Math.abs(mnx),5)}\r+Y:${pad(Math.abs(mxy),5)}\r-Y:${pad(Math.abs(mny),5)}\rAX:${sg(px)}\rAY:${sg(-py)}\rMX:+${pad(0,5)}\rMY:+${pad(0,5)}\rPD:******\r\x1a`;
  const out=new Uint8Array(512+rec.length*3).fill(0x20);for(let i=0;i<hd.length;i++)out[i]=hd.charCodeAt(i);rec.forEach((r,i)=>out.set(r,512+i*3));return out}
+// independent read-back: decode the DST bytes exactly as a machine would, then draw the preview from them
+function readDST(b){const out=[];let X=0,Y=0;for(let i=512;i+2<b.length;i+=3){const b0=b[i],b1=b[i+1],b2=b[i+2];if(b2===0xF3)break;if((b2&0xC3)===0xC3){out.push({t:3,X,Y});continue}
+ let x=0,y=0;if(b0&1)x+=1;if(b0&2)x-=1;if(b0&4)x+=9;if(b0&8)x-=9;if(b1&1)x+=3;if(b1&2)x-=3;if(b1&4)x+=27;if(b1&8)x-=27;if(b2&4)x+=81;if(b2&8)x-=81;
+ if(b0&0x80)y+=1;if(b0&0x40)y-=1;if(b0&0x20)y+=9;if(b0&0x10)y-=9;if(b1&0x80)y+=3;if(b1&0x40)y-=3;if(b1&0x20)y+=27;if(b1&0x10)y-=27;if(b2&0x20)y+=81;if(b2&0x10)y-=81;
+ X+=x;Y+=y;out.push({t:b2&0x80?1:0,X,Y})}return out}
+function fromDST(bytes,dg){const R=readDST(bytes),ox=dg.Wmm/2,oy=dg.Hmm/2;let c=0;const cmds=R.map(r=>{if(r.t===3)c++;return{t:r.t,x:r.X/10+ox,y:-r.Y/10+oy,c}});
+ const plan=dg.cmds.filter(q=>q.t===0),got=cmds.filter(q=>q.t===0);let dev=0;for(let i=0;i<Math.min(plan.length,got.length);i++)dev=Math.max(dev,Math.hypot(plan[i].x-got[i].x,plan[i].y-got[i].y));
+ let mx=0,mn=1e9,pv=null;for(const q of cmds){if(q.t===0&&pv){const l=Math.hypot(q.x-pv.x,q.y-pv.y);if(l>mx)mx=l;if(l>0.01&&l<mn)mn=l}if(q.t!==3)pv=q}
+ return Object.assign({},dg,{cmds,check:{plan:plan.length,got:got.length,dev,mx,mn,colors:c+1,bytes:bytes.length}})}
 function makeEXP(dg){const U=toUnits(dg),b=[];let px=0,py=0;const s8=v=>(v+256)&255;
  const mv=(X,Y,j)=>{const dx=X-px,dy=Y-py,k=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/127));let lx=px,ly=py;for(let i=1;i<=k;i++){const tx=px+Math.round(dx*i/k),ty=py+Math.round(dy*i/k);if(j)b.push(0x80,0x04);b.push(s8(tx-lx),s8(-(ty-ly)));lx=tx;ly=ty}px=X;py=Y};
  for(const u of U){if(u.t===0)mv(u.X,u.Y,false);else if(u.t===1)mv(u.X,u.Y,true);else if(u.t===2)b.push(0x80,0x80,0x07,0x00);else if(u.t===3)b.push(0x80,0x01,0x00,0x00)}
@@ -515,10 +567,30 @@ function run(){busy(true);clearTimeout(timer);timer=setTimeout(()=>{try{compute(
 function compute(){if(!S.src)return;const p=P();const ak=JSON.stringify([p.w,p.k,p.sm,p.min,p.white,S.crop]);
  if(ak!==S.anKey){S.an=analyze(p);S.anKey=ak;S.ovr={};S.off={};S.dgKey=''}
  S.ovrKey=JSON.stringify([S.ovr,S.off]);const dk=ak+JSON.stringify([p.dens,p.ang,p.under])+S.ovrKey;
- if(dk!==S.dgKey){S.dg=digitize(S.an,p);S.dgKey=dk}
- stats();threads()}
-function draw(){if(!S.dg)return;const p=P(),cv=$('cv');stopSew();$('animBar').style.display=S.view==='sew'?'flex':'none';
- if(S.view==='close')renderClose(cv,S.dg,p);else if(S.view==='wear')renderWear(cv,S.dg,p);else if(S.view==='flat')renderFlat(cv,S.an,S.dg,p);else if(S.view==='orig')renderOrig(cv);else startSew(S.dg,p)}
+ if(dk!==S.dgKey){S.dg=digitize(S.an,p);S.dgKey=dk;S.dv=fromDST(makeDST(S.dg),S.dg)}
+ stats();threads();qa()}
+function draw(){if(!S.dg)return;const p=P(),cv=$('cv'),D=S.dv;stopSew();$('animBar').style.display=S.view==='sew'?'flex':'none';$('cmpBar').style.display=S.view==='cmp'?'flex':'none';
+ if(S.view==='close')renderClose(cv,D,p);else if(S.view==='wear')renderWear(cv,D,p);else if(S.view==='flat')renderFlat(cv,S.an,D,p);else if(S.view==='orig')renderOrig(cv);else if(S.view==='cmp')renderCmp(cv,D,p);else startSew(D,p)}
+function renderCmp(cv,dg,p){renderClose(cv,dg,p);const x=cv.getContext('2d'),W=cv.width,H=cv.height,E=getEmb(dg),f=+$('cmpPos').value/100,o=document.createElement('canvas');o.width=W;o.height=H;const ox=o.getContext('2d');
+ if(S.real){const s=Math.max(W/S.real.width,H/S.real.height);ox.drawImage(S.real,(W-S.real.width*s)/2,(H-S.real.height*s)/2,S.real.width*s,S.real.height*s)}
+ else{ox.fillStyle='#f7f5f0';ox.fillRect(0,0,W,H);const b=S.box||[0,0,1,1],s=S.src;ox.drawImage(s,b[0]*s.width,b[1]*s.height,(b[2]-b[0])*s.width,(b[3]-b[1])*s.height,E.m*E.k,E.m*E.k,dg.Wmm*E.k,dg.Hmm*E.k)}
+ const cx=W*f;x.drawImage(o,cx,0,W-cx,H,cx,0,W-cx,H);x.fillStyle='#ffc928';x.fillRect(cx-3,0,6,H);
+ x.font=`700 ${Math.round(W/38)}px Heebo,Arial`;x.fillStyle='rgba(20,14,12,.8)';const pad=W/60,lh=W/24;
+ x.fillRect(pad,pad,W*0.36,lh*1.3);x.fillRect(W-pad-W*0.36,pad,W*0.36,lh*1.3);x.fillStyle='#fff';x.textAlign='center';
+ x.fillText('ריקמה, מצוירת מקובץ ה-DST',pad+W*0.18,pad+lh*0.95);x.fillText(S.real?'הרקמה האמיתית':'הציור המקורי',W-pad-W*0.18,pad+lh*0.95)}
+function qa(){const d=S.dg,c=S.dv.check,f=v=>v.toFixed(2);
+ const rows=[
+  [c.got===c.plan&&c.dev<0.08,'ההדמיה מצוירת מתוך קובץ ה-DST עצמו',`פענחנו את הקובץ כמו מכונה: ${c.got.toLocaleString('he-IL')} תפרים מתוך ${c.plan.toLocaleString('he-IL')}, סטייה מרבית ${f(c.dev)} מ״מ (עיגול לרשת של 0.1 מ״מ).`],
+  [c.mx<=12.1,`תפר ארוך ביותר: ${f(c.mx)} מ״מ`,'בפורמט DST תפר אחד מוגבל ל־12.1 מ״מ. תפרים ארוכים מ־7 מ״מ מפוצלים מראש, כדי שלא ייתפסו ויתלשו.'],
+  [c.mn>=0.3,`תפר קצר ביותר: ${f(Math.min(c.mn,99))} מ״מ`,`תפרים קצרים מ־0.3 מ״מ קורעים חוט ושוברים מחטים. ${d.small?`הוסרו ${d.small} כאלה.`:'לא נמצאו כאלה.'}`],
+  [d.dens>=0.35&&d.dens<=0.5,`צפיפות מילוי ${d.dens} מ״מ, אורך תפר 3.5 מ״מ`,'בטווח המקובל בתוכנות מקצועיות. Wilcom מביאה כדוגמה 0.38 מ״מ ו־4 מ״מ.'],
+  [d.under,d.under?'יש תפר בסיס מתחת לכל מילוי וסאטן':'אין תפר בסיס','תפר בסיס מייצב את הבד ומונע מהבד להציץ בין התפרים. ברירת המחדל: מופעל.'],
+  [true,'פיצוי משיכה 0.2 מ״מ, ומילוי שנכנס 0.45 מ״מ מתחת לקווי מתאר','ככה אין רווחים לבנים בין המילוי לקו המתאר אחרי שהבד נמשך בתפירה.'],
+  [true,d.widened?`${d.widened} קווים דקים מ־1 מ״מ הורחבו ל־1 מ״מ`:'כל קווי הסאטן ברוחב 1 מ״מ לפחות','קו סאטן צר מ־1 מ״מ נבלע בבד. אם יש הרבה כאלה, כדאי להגדיל את הריקמה.'],
+  [d.cols.length<=8,`${d.cols.length} צבעי חוט, ${d.nt} חיתוכים`,d.cols.length<=8?'מספר סביר להחלפות במכונה.':'הרבה החלפות צבע מייקרות ומאריכות ייצור. אפשר להוריד את מספר הצבעים.']];
+ const ok=rows.filter(r=>r[0]).length;
+ $('qaH').textContent=`בדיקת איכות אוטומטית: ${ok} מתוך ${rows.length} עברו`;
+ $('qa').innerHTML=rows.map(([g,t,s])=>`<div class="q ${g?'ok':'wa'}"><b>${g?'✓':'!'}</b><span><strong>${t}</strong><small>${s}</small></span></div>`).join('')}
 function stats(){const d=S.dg,m=estMin(d);const it=[[`${(d.Wmm/10).toFixed(1)}×${(d.Hmm/10).toFixed(1)}`,'ס״מ, גודל הריקמה'],[d.ns.toLocaleString('he-IL'),'תפרים'],[d.cols.length,'צבעי חוט'],[d.nt,'חיתוכי חוט'],[`${Math.max(1,Math.round(m))}`,'דקות תפירה בערך'],[`${Math.round(d.len/1000*1.15+d.len/1000*0.35)}`,'מטר חוט בערך']];
  $('stats').innerHTML=it.map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('')}
 function threads(){const an=S.an,d=S.dg;const order=d.cols.map(c=>c.l),rest=an.threads.map((t,j)=>j+1).filter(l=>order.indexOf(l)<0);
@@ -562,6 +634,9 @@ $('cv').addEventListener('pointerdown',e=>{if(S.view==='orig'){const[a,b]=cvPos(
 $('cv').addEventListener('pointermove',e=>{if(!S.drag)return;const[a,b]=cvPos(e);S.drag={x0:Math.min(a,S.d0[0]),y0:Math.min(b,S.d0[1]),x1:Math.max(a,S.d0[0]),y1:Math.max(b,S.d0[1])};renderOrig($('cv'))});
 $('cv').addEventListener('pointerup',()=>{if(!S.drag)return;const d=S.drag;S.drag=null;S.crop=(d.x1-d.x0>0.05&&d.y1-d.y0>0.05)?d:null;renderOrig($('cv'));S.anKey='';busy(true);setTimeout(()=>{try{compute()}catch(e){console.error(e)}busy(false)},30)});
 $('play').addEventListener('click',()=>S.anim&&S.anim.toggle());
+$('cmpPos').addEventListener('input',()=>{if(S.view==='cmp')draw()});
+$('real').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{S.real=im;$('realX').hidden=false;draw()};im.src=u;e.target.value=''});
+$('realX').addEventListener('click',()=>{S.real=null;$('realX').hidden=true;draw()});
 $('prog').addEventListener('input',e=>S.anim&&S.anim.seek(e.target.value/1000));
 $('png').addEventListener('click',async()=>{if(!S.dg)return;const c=document.createElement('canvas');renderClose(c,S.dg,P());await save('embroidery-preview.png',await new Promise(r=>c.toBlob(r,'image/png')))});
 $('svg').addEventListener('click',()=>{if(S.dg)save('stitches.svg',makeSVG(S.dg))});
